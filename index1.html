@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#fff4dc">
+<title>Волшебный мир Мустафо и Алии</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--ink:#49375f;--pink:#ff9fca;--blue:#91d9ff;--yellow:#ffe27a;--green:#a9e9bd;--purple:#cbb7ff}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:system-ui,-apple-system,Arial,sans-serif;color:var(--ink)}
+body{background:linear-gradient(160deg,#fff6dc,#ffe6f2 52%,#e5f6ff);text-align:center;overscroll-behavior:none}
+main{width:min(100%,600px);margin:auto;min-height:100svh;padding:10px 12px 14px;display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 6px}
+h1{font-size:clamp(21px,5.5vw,29px);line-height:1.06;margin:0;font-weight:950;color:#6b4a8f}
+.subtitle{font-size:13px;color:#876f9b;margin:2px 0 8px}
+.heroes{display:flex;justify-content:center;gap:8px;margin-bottom:9px}
+.hero{border:2px solid #fff;background:#ffffffb8;border-radius:18px;padding:5px 12px;font-weight:800;color:var(--ink);font-size:14px;box-shadow:0 3px 8px #77508016}
+.hero span{font-size:25px;vertical-align:middle;margin-right:4px}
+.hero.active{border-color:#ff9fca;background:#fff}
+.menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0 auto 10px;width:100%;max-width:480px}
+.tile{border:3px solid #fff;border-radius:22px;min-height:clamp(105px,22vh,150px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#513b68;font-weight:900;font-size:clamp(15px,4vw,18px);box-shadow:0 5px 12px #7b5a8520;touch-action:manipulation}
+.tile .emoji{font-size:clamp(44px,13vw,68px);line-height:1.15}
+.tile:active{transform:scale(.97)}
+.tile:nth-child(1){background:#ffe0ee}.tile:nth-child(2){background:#dff4ff}.tile:nth-child(3){background:#fff0b8}.tile:nth-child(4){background:#ddf7df}
+.activity{display:none;flex:1;min-height:0;flex-direction:column;align-items:center;justify-content:flex-start}
+.activity.show{display:flex}
+.menu.hide{display:none}
+.back{align-self:flex-start;border:0;border-radius:14px;background:#fff;padding:8px 14px;color:#644b7a;font-weight:850;font-size:15px;margin-bottom:4px}
+.prompt{font-size:clamp(20px,5vw,27px);font-weight:950;margin:3px 0 8px;color:#694b87}
+.playarea{width:100%;flex:1;min-height:200px;border:3px solid white;border-radius:25px;background:#ffffffa8;display:flex;align-items:center;justify-content:center;gap:clamp(8px,4vw,22px);padding:10px;flex-wrap:wrap;box-shadow:0 5px 15px #76548a16}
+.choice{width:clamp(82px,25vw,130px);height:clamp(92px,27vw,140px);border:3px solid white;border-radius:23px;background:#f4eaff;display:flex;align-items:center;justify-content:center;font-size:clamp(52px,15vw,78px);box-shadow:0 4px 9px #795a8b22;touch-action:manipulation}
+.choice:active{transform:scale(.92)}
+.choice.good{background:#d9f8dc;border-color:#81d99b}
+.feedback{height:44px;font-size:clamp(18px,5vw,24px);font-weight:900;color:#6e4d91;padding:5px}
+.bigbutton{border:0;border-radius:18px;padding:11px 24px;margin:6px;background:#ffb4d4;color:#633b60;font-size:17px;font-weight:950;box-shadow:0 4px 0 #e88db8}
+footer{font-size:10px;color:#a28bad;margin-top:7px}
+@media(max-height:690px){main{padding-top:5px}.subtitle{margin-bottom:4px}.heroes{margin-bottom:5px}.tile{min-height:95px}.menu{gap:7px;margin-bottom:5px}.playarea{min-height:180px}.feedback{height:35px}}
+</style>
+</head>
+<body>
+<main>
+<header><div style="font-size:30px">🌈</div><h1>Волшебный мир<br>Мустафо и Алии</h1><div style="font-size:30px">⭐</div></header>
+<div class="subtitle" id="subtitle">Играй, нажимай и радуйся!</div>
+<div class="heroes">
+<button class="hero active" id="heroAliya"><span>👧🏻</span>Алия</button>
+<button class="hero" id="heroMustafa"><span>👦🏻</span>Мустафо</button>
+</div>
+<section class="menu" id="menu">
+<button class="tile" data-game="animals"><span class="emoji">🐘</span>Найди зверят</button>
+<button class="tile" data-game="balloons"><span class="emoji">🎈</span>Лопай шарики</button>
+<button class="tile" data-game="fruits"><span class="emoji">🍓</span>Фрукты</button>
+<button class="tile" data-game="sounds"><span class="emoji">🎵</span>Весёлые звуки</button>
+</section>
+<section class="activity" id="activity">
+<button class="back" id="back">← Назад</button>
+<div class="prompt" id="prompt">Нажми на картинку!</div>
+<div class="playarea" id="playarea"></div>
+<div class="feedback" id="feedback">Молодец! ⭐</div>
+<button class="bigbutton" id="again">Ещё раз 😊</button>
+</section>
+<footer>Для маленьких исследователей • Мустафо и Алия ❤️</footer>
+</main>
+<script>
+(()=> {
+const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();try{tg.setHeaderColor('#fff4dc');tg.setBackgroundColor('#fff4dc')}catch(e){}}
+const $=id=>document.getElementById(id);
+let hero='Алия',game='animals',round=0,voiceEnabled=true;
+const sets={
+ animals:{title:'Где слоник?',items:['🐘','🦁','🐰'],target:'🐘',success:['Ура! Слоник!','Молодец!','Как здорово!']},
+ fruits:{title:'Найди яблочко!',items:['🍎','🍌','🍓'],target:'🍎',success:['Вкусное яблочко!','Умничка!','Здорово!']},
+ balloons:{title:'Нажми на шарик!',items:['🎈','🎈','🎈'],target:'🎈',success:['Пуф! 🎉','Лопнул шарик!','Ещё шарик!']},
+ sounds:{title:'Послушай и нажми!',items:['🐱','🐶','🐮'],target:'🐱',success:['Мяу-мяу!','Котик!','Правильно!']}
+};
+function speak(t){if(!voiceEnabled)return;try{let u=new SpeechSynthesisUtterance(t);u.lang='ru-RU';u.rate=.82;u.pitch=1.2;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function chooseHero(h){hero=h;$('heroAliya').classList.toggle('active',h==='Алия');$('heroMustafa').classList.toggle('active',h==='Мустафо');speak('Привет, '+hero+'! Давай играть!')}
+$('heroAliya').onclick=()=>chooseHero('Алия');$('heroMustafa').onclick=()=>chooseHero('Мустафо');
+function shuffle(a){return a.slice().sort(()=>Math.random()-.5)}
+function start(g){game=g;$('menu').classList.add('hide');$('activity').classList.add('show');round=0;render()}
+function render(){const s=sets[game];$('prompt').textContent=s.title;$('feedback').textContent='Нажми пальчиком! 👆';const area=$('playarea');area.innerHTML='';let items=game==='balloons'?['🎈','🎈','🎈']:shuffle(s.items);items.forEach((item,i)=>{let b=document.createElement('button');b.className='choice';b.textContent=item;b.setAttribute('aria-label','Картинка '+(i+1));b.onclick=()=>hit(b,item);area.appendChild(b)})}
+function hit(btn,item){const s=sets[game];if(game==='balloons'){btn.classList.add('good');btn.textContent='✨';$('feedback').textContent=s.success[round%s.success.length];speak('Пуф! Молодец!');if(tg)try{tg.HapticFeedback.impactOccurred('light')}catch(e){}setTimeout(()=>{btn.textContent='🎈';btn.classList.remove('good')},550);round++;return}
+if(item===s.target){btn.classList.add('good');$('feedback').textContent=s.success[round%s.success.length];speak(s.success[round%s.success.length]);if(tg)try{tg.HapticFeedback.notificationOccurred('success')}catch(e){}round++;setTimeout(render,1000)}else{$('feedback').textContent='Попробуй ещё! 😊';speak('Попробуй ещё')}}
+document.querySelectorAll('.tile').forEach(b=>b.onclick=()=>start(b.dataset.game));
+$('back').onclick=()=>{$('activity').classList.remove('show');$('menu').classList.remove('hide');speechSynthesis?.cancel()};
+$('again').onclick=()=>render();
+})();
+</script>
+</body>
+</html>
