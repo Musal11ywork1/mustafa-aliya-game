@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#10172b">
+<title>Mustafa & Aliya — Magic Blocks</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#10172b;--panel:#1b2745;--ink:#fff;--muted:#b9c7e8;--gold:#ffd45c;--pink:#ff70bd;--blue:#62c8ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 0,#293b69,#10172b 65%);color:var(--ink);font-family:system-ui,-apple-system,Arial,sans-serif;min-height:100vh;text-align:center;touch-action:manipulation}
+main{width:min(100%,520px);margin:auto;padding:14px 14px 24px}.brand{font-weight:900;font-size:clamp(22px,6vw,32px);line-height:1.12;margin:8px 0 4px}.sub{color:var(--muted);font-size:13px;margin-bottom:12px}
+.characters{display:flex;gap:10px;justify-content:center;margin:12px 0}.char{flex:1;max-width:180px;border:2px solid #52658f;background:#1b2745;border-radius:18px;padding:10px;color:white;font-size:16px;font-weight:800}.char.active{border-color:var(--gold);box-shadow:0 0 0 2px #ffd45c33}.face{font-size:34px;display:block}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.stat{background:#1b2745;border:1px solid #3b4e79;border-radius:12px;padding:7px}.stat small{display:block;color:var(--muted);font-size:11px}.stat b{font-size:18px}
+.gamewrap{position:relative;margin:auto;width:min(100%,340px);background:#0b1020;border:3px solid #52658f;border-radius:16px;padding:7px;box-shadow:0 10px 30px #0006}canvas{display:block;width:100%;height:auto;border-radius:8px;background:#0b1020}
+.overlay{position:absolute;inset:7px;background:#0b1020df;border-radius:9px;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:16px}.overlay.hidden{display:none}.overlay h2{margin:0 0 8px;color:var(--gold)}.overlay p{color:var(--muted);margin:4px 0 14px}
+button{font:inherit;cursor:pointer}.primary{border:0;border-radius:14px;padding:12px 24px;background:linear-gradient(135deg,#ffd45c,#ff9e52);color:#34220b;font-weight:900;font-size:17px}.secondary{border:1px solid #52658f;border-radius:12px;padding:9px 14px;background:#1b2745;color:#fff;font-weight:700}
+.controls{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px auto 8px;max-width:360px}.ctrl{border:1px solid #52658f;border-radius:14px;background:#25375f;color:#fff;font-size:23px;font-weight:900;padding:11px 0;min-height:52px;touch-action:none}.ctrl:active{background:#3b568c}.actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.hint{font-size:12px;color:var(--muted);margin-top:10px}.footer{font-size:11px;color:#8fa2ce;margin-top:14px}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">✨ MUSTAFA & ALIYA ✨<br><span style="color:#ffd45c">MAGIC BLOCKS</span></div>
+  <div class="sub">Собирай линии, набирай очки и побей рекорд!</div>
+  <div class="characters">
+    <button class="char active" id="aliya"><span class="face">👧🏻</span>Алия <small>Старшая сестра</small></button>
+    <button class="char" id="mustafa"><span class="face">👦🏻</span>Мустафа <small>Младший брат</small></button>
+  </div>
+  <div class="stats">
+    <div class="stat"><small>ОЧКИ</small><b id="score">0</b></div>
+    <div class="stat"><small>ЛИНИИ</small><b id="lines">0</b></div>
+    <div class="stat"><small>РЕКОРД</small><b id="best">0</b></div>
+  </div>
+  <div class="gamewrap">
+    <canvas id="board" width="300" height="600" aria-label="Игровое поле"></canvas>
+    <div class="overlay" id="overlay">
+      <h2 id="overlayTitle">Готов играть?</h2>
+      <p id="overlayText">Выбери героя и нажми «Начать»</p>
+      <button class="primary" id="start">🎮 Начать игру</button>
+    </div>
+  </div>
+  <div class="controls">
+    <button class="ctrl" data-act="left" aria-label="Влево">◀</button>
+    <button class="ctrl" data-act="rotate" aria-label="Повернуть">↻</button>
+    <button class="ctrl" data-act="down" aria-label="Вниз">▼</button>
+    <button class="ctrl" data-act="right" aria-label="Вправо">▶</button>
+    <button class="ctrl" data-act="drop" aria-label="Сбросить">⤓</button>
+  </div>
+  <div class="actions"><button class="secondary" id="pause">⏸ Пауза</button><button class="secondary" id="restart">↻ Заново</button></div>
+  <div class="hint">На компьютере: ← → движение · ↑ поворот · ↓ вниз · пробел — сбросить</div>
+  <div class="footer">Игра работает прямо в Telegram · Mustafa & Aliya</div>
+</main>
+<script>
+(() => {
+const tg=window.Telegram?.WebApp; if(tg){tg.ready();tg.expand();try{tg.setHeaderColor('#10172b');tg.setBackgroundColor('#10172b')}catch(e){}}
+const canvas=document.getElementById('board'),ctx=canvas.getContext('2d');
+const COLS=10,ROWS=20,S=30;
+const shapes=[
+ {m:[[1,1,1,1]],c:'#5bd3ff'},{m:[[1,1],[1,1]],c:'#ffd45c'},
+ {m:[[0,1,0],[1,1,1]],c:'#bd8cff'},{m:[[1,0,0],[1,1,1]],c:'#ff9c58'},
+ {m:[[0,0,1],[1,1,1]],c:'#69e3a5'},{m:[[0,1,1],[1,1,0]],c:'#ff70bd'},{m:[[1,1,0],[0,1,1]],c:'#7c9cff'}
+];
+let grid, piece, score=0,lines=0,dropMs=650,last=0,acc=0,running=false,paused=false,hero='aliya',raf=0;
+const $=id=>document.getElementById(id);
+function bestKey(){return 'magicBlocksBest_'+hero}
+function best(){return Number(localStorage.getItem(bestKey())||0)}
+function updateStats(){$('score').textContent=score;$('lines').textContent=lines;$('best').textContent=best()}
+function newGrid(){return Array.from({length:ROWS},()=>Array(COLS).fill(null))}
+function randomPiece(){const sh=shapes[Math.floor(Math.random()*shapes.length)];return {m:sh.m.map(r=>r.slice()),c:sh.c,x:3,y:0}}
+function collision(p,dx=0,dy=0,m=p.m){for(let y=0;y<m.length;y++)for(let x=0;x<m[y].length;x++)if(m[y][x]){let nx=p.x+x+dx,ny=p.y+y+dy;if(nx<0||nx>=COLS||ny>=ROWS||(ny>=0&&grid[ny][nx]))return true}return false}
+function rotate(){const m=piece.m[0].map((_,i)=>piece.m.map(r=>r[i]).reverse());if(!collision(piece,0,0,m))piece.m=m}
+function spawn(){piece=randomPiece();if(collision(piece)){running=false;const b=best();if(score>b)localStorage.setItem(bestKey(),score);updateStats();$('overlayTitle').textContent='Игра окончена!';$('overlayText').textContent='Твой результат: '+score+' очков';$('start').textContent='Играть ещё';$('overlay').classList.remove('hidden')}}
+function lock(){piece.m.forEach((r,y)=>r.forEach((v,x)=>{if(v&&piece.y+y>=0)grid[piece.y+y][piece.x+x]=piece.c}));let cleared=0;for(let y=ROWS-1;y>=0;y--)if(grid[y].every(Boolean)){grid.splice(y,1);grid.unshift(Array(COLS).fill(null));cleared++;y++}if(cleared){lines+=cleared;score+=[0,100,300,500,800][cleared]||800;dropMs=Math.max(100,650-Math.floor(lines/5)*45);if(tg)try{tg.HapticFeedback.notificationOccurred('success')}catch(e){}}spawn();updateStats()}
+function step(){if(!collision(piece,0,1))piece.y++;else lock()}
+function act(a){if(!running||paused)return;if(a==='left'&&!collision(piece,-1,0))piece.x--;if(a==='right'&&!collision(piece,1,0))piece.x++;if(a==='down')step();if(a==='rotate')rotate();if(a==='drop'){while(!collision(piece,0,1))piece.y++;lock()}draw()}
+function draw(){ctx.clearRect(0,0,300,600);ctx.fillStyle='#0b1020';ctx.fillRect(0,0,300,600);ctx.strokeStyle='#1d2944';ctx.lineWidth=1;for(let x=0;x<=COLS;x++){ctx.beginPath();ctx.moveTo(x*S,0);ctx.lineTo(x*S,600);ctx.stroke()}for(let y=0;y<=ROWS;y++){ctx.beginPath();ctx.moveTo(0,y*S);ctx.lineTo(300,y*S);ctx.stroke()}
+function cell(x,y,c){ctx.fillStyle=c;ctx.fillRect(x*S+1,y*S+1,S-2,S-2);ctx.fillStyle='#ffffff35';ctx.fillRect(x*S+3,y*S+3,S-6,4);ctx.strokeStyle='#ffffff50';ctx.strokeRect(x*S+1.5,y*S+1.5,S-3,S-3)}
+grid.forEach((r,y)=>r.forEach((c,x)=>{if(c)cell(x,y,c)}));if(piece)piece.m.forEach((r,y)=>r.forEach((v,x)=>{if(v)cell(piece.x+x,piece.y+y,piece.c)}))}
+function loop(t){if(!running)return;let dt=t-last;last=t;if(!paused){acc+=dt;if(acc>dropMs){step();acc=0}draw()}raf=requestAnimationFrame(loop)}
+function start(){grid=newGrid();score=0;lines=0;dropMs=650;acc=0;running=true;paused=false;piece=randomPiece();updateStats();$('overlay').classList.add('hidden');$('pause').textContent='⏸ Пауза';cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(loop)}
+$('start').addEventListener('click',start);$('restart').addEventListener('click',start);
+$('pause').addEventListener('click',()=>{if(!running)return;paused=!paused;$('pause').textContent=paused?'▶ Продолжить':'⏸ Пауза';if(paused){$('overlayTitle').textContent='Пауза';$('overlayText').textContent='Отдохни немного!';$('start').textContent='Продолжить';$('start').onclick=()=>{paused=false;$('overlay').classList.add('hidden');$('pause').textContent='⏸ Пауза';last=performance.now();$('start').onclick=start};$('overlay').classList.remove('hidden')}else{$('overlay').classList.add('hidden')}});
+function choose(h){hero=h;$('aliya').classList.toggle('active',h==='aliya');$('mustafa').classList.toggle('active',h==='mustafa');updateStats()}
+$('aliya').onclick=()=>choose('aliya');$('mustafa').onclick=()=>choose('mustafa');
+document.querySelectorAll('[data-act]').forEach(b=>{const a=b.dataset.act;b.addEventListener('pointerdown',e=>{e.preventDefault();act(a)})});
+window.addEventListener('keydown',e=>{const map={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'down',ArrowUp:'rotate',' ':'drop'};if(map[e.key]){e.preventDefault();act(map[e.key])}});
+grid=newGrid();piece=randomPiece();updateStats();draw();
+})();
+</script>
+</body></html>
